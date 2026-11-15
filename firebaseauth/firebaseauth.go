@@ -39,7 +39,10 @@ func Enabled() bool {
 		strings.TrimSpace(os.Getenv("FIREBASE_SERVICE_ACCOUNT_FILE")) != ""
 }
 
-func authClient(ctx context.Context) (*auth.Client, error) {
+func authClient(_ context.Context) (*auth.Client, error) {
+	// The client lives for the whole life of the server, so it must not be tied to the
+	// short-lived request that happened to create it.
+	ctx := context.Background()
 	once.Do(func() {
 		var opt option.ClientOption
 		if raw := strings.TrimSpace(os.Getenv("FIREBASE_SERVICE_ACCOUNT_JSON")); raw != "" {

@@ -73,8 +73,9 @@
     auth.signInWithPhoneNumber(phone, verifier).then(function (result) {
       confirmation = result;
       say("Code sent. It can take a minute to arrive.");
-      sendBtn.hidden = true;
+      sendBtn.style.display = "none";
       form.hidden = false;
+      form.style.display = "";
       codeInput.focus();
       startCooldown(60);
     }).catch(function (err) {

@@ -98,14 +98,14 @@
             <form action="/account/photo/remove" method="post" id="remove-photo-form" hidden></form>
 
             <section class="ap-card" id="phone">
-                <header class="ap-card-head"><h2>Phone number</h2>{{if .Phone}}<span class="ap-badge ap-badge-ok">Verified</span>{{end}}</header>
-                <p class="ap-muted">{{if .Phone}}Current number: <strong>{{.Phone}}</strong>. To change it, verify a new one below.{{else}}Add a phone number so riders and shops can reach you. We will text a 6-digit code to confirm it.{{end}}</p>
+                <header class="ap-card-head"><h2>Phone number</h2>{{if .Phone}}<span class="ap-badge ap-badge-ok">Confirmed</span>{{end}}</header>
+                <p class="ap-muted">{{if .Phone}}Current number: <strong>{{.Phone}}</strong>. To change it, confirm a new one below.{{else}}Add a phone number so riders and shops can reach you. Your number is saved only after you confirm it, so it is not added until you do.{{end}}</p>
                 <form action="/account/phone/send-otp" method="post" class="ap-inline">
                     <div class="ap-field">
                         <label for="phone">{{if .Phone}}New phone number{{else}}Phone number{{end}}</label>
                         <input type="tel" id="phone" name="phone" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="e.g. 08012345678" required>
                     </div>
-                    <button type="submit" class="account-button primary">Send code</button>
+                    <button type="submit" class="account-button primary">Continue</button>
                 </form>
             </section>
 

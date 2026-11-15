@@ -64,9 +64,16 @@ func (h *Handlers) SendPhoneOTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// The default: email the account owner a link that confirms the number (free).
+	provider := phoneProvider()
+	if provider == phoneByEmail {
+		h.startEmailPhoneConfirm(w, r, userID, phone)
+		return
+	}
+
 	// With Firebase, the browser sends the text message itself. We only record which number
 	// this person asked to verify, then check Firebase's proof in FirebaseVerifyPhone.
-	useFirebase := firebaseauth.Enabled()
+	useFirebase := provider == phoneByFirebase && firebaseauth.Enabled()
 	var pinID string
 	if useFirebase {
 		pinID, err = newFirebaseVerificationID()
@@ -97,10 +104,13 @@ func (h *Handlers) SendPhoneOTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := struct {
-		Phone     string
-		PhoneE164 string
-		PinID     string
-		Firebase  bool
+		Phone       string
+		PhoneE164   string
+		PinID       string
+		Firebase    bool
+		Email       bool
+		MaskedEmail string
+		OpenMailURL string
 	}{
 		Phone:     phone,
 		PhoneE164: "+" + phone,

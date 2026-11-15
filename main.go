@@ -335,6 +335,8 @@ func main() {
 			middleware.RequireLogin(db, h.FirebaseVerifyPhone),
 		),
 	)
+	mux.HandleFunc("GET /account/phone/confirm", middleware.Logging(middleware.RateLimit(middleware.ResetIPLimiter, h.ConfirmPhoneEmail)))
+	mux.HandleFunc("GET /account/phone/status", middleware.Logging(middleware.RequireLogin(db, h.PhoneConfirmStatus)))
 	// Any address that matches no other route gets the styled 404 page
 	mux.HandleFunc("/", middleware.Logging(func(w http.ResponseWriter, r *http.Request) {
 		errors.Render(w, "We couldn't find the page you were looking for.", http.StatusNotFound)
