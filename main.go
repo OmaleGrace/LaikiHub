@@ -27,10 +27,13 @@ func main() {
 		fmt.Println("No .env file found, using system environment")
 	}
 
+	logStartupWarnings()
+
 	db, err := database.Connect()
 	if err != nil {
 		fmt.Println("Database connection failed:", err)
-		return
+		// A non-zero exit lets the host see the failure and restart or flag the deploy.
+		os.Exit(1)
 	}
 	defer db.Close()
 
@@ -64,12 +67,17 @@ func main() {
 	go func() {
 		ticker := time.NewTicker(30 * time.Second)
 		defer ticker.Stop()
-		for range ticker.C {
-			// One bad tick must not stop scheduled orders for good, or crash the site.
-			func() {
-				defer safe.Recover("scheduled order activation")
-				h.ActivateScheduledOrders()
-			}()
+		for {
+			select {
+			case <-stopWatch:
+				return
+			case <-ticker.C:
+				// One bad tick must not stop scheduled orders for good, or crash the site.
+				func() {
+					defer safe.Recover("scheduled order activation")
+					h.ActivateScheduledOrders()
+				}()
+			}
 		}
 	}()
 

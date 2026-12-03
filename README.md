@@ -1,153 +1,101 @@
+# LaikiHub
 
-LaikiHub — Food Marketplace Platform
+A food marketplace for Nigeria, built with Go and PostgreSQL. Customers order from local vendors for pickup or delivery; vendors run their own shop; admins supervise everything.
 
-LaikiHub is a Go and PostgreSQL-powered food marketplace connecting customers with local food vendors in Nigeria. It features secure customer accounts (with Google Sign-In), custom vendor shops, dynamic menu management, cart processing, Paystack payments, Brevo transactional emails, and admin control panels.
+## Features
 
-🚀 Live Project
+**Customers**
+- Sign up with email and password (bcrypt), Google Sign-In, or order as a guest (signed tracking links).
+- Browse shops and menus, search and filter, favourites, reviews with an optional food photo.
+- Cart, scheduled orders, group orders, promo codes, loyalty points, referrals and a wallet.
+- Paystack payments with server-side amount checks and webhook signature verification.
+- Live order tracking, order emails, in-app notifications, web push, and customer-to-vendor chat.
+- Installable PWA with an offline page; light and dark themes.
 
-• Production Deployment: Render
+**Vendors**
+- Shop profile, menu management with customisations, availability and bulk edits.
+- Delivery pricing by State / LGA, coupons, analytics, statements with CSV export.
+- Payout account verified against Paystack's bank list; rider assignment with one-time GPS tracking links.
+- AI writing studio (OpenAI or Gemini) for descriptions, social posts and replies.
 
-🔥 Core Features
+**Admin**
+- Dashboard, users, vendors, applications, orders (live rider map), support tickets and feedback.
+- Owner-only earnings, payouts and settlements (with CSV export).
 
+## Tech stack
 
-👤 Customer Experience
+Go (`net/http`, `database/sql`, embedded HTML templates) · PostgreSQL · plain HTML/CSS/JS · Paystack · Brevo (email) · Termii / Firebase (phone verification) · Cloudinary (images) · OpenAI / Gemini.
 
-• Authentication: Manual signup/login (bcrypt) or Google OAuth 2.0. Time-limited email password resets.
-• Browsing & Discovery: Search and filter menus by categories (Rice & Swallow, Proteins & Sides, Soups & Stews, Drinks).
-• Checkout & Guest Mode: Order via an account or use Guest Checkout (uses secure guest_token cookie and signed HMAC tracking links).
-• Payments: Integrated Paystack test-mode flow with server-side amount validation and webhook verification.
-• Order Tracking: Live visual status stepper with automated email updates.
-• Messaging: Real-time customer-to-vendor text chat at /messages (polls every 5 seconds).
+## Project layout
 
-🏪 Vendor & Shop Tools
+```
+main.go          router and server bootstrap
+config.go        startup configuration warnings
+handlers/        feature controllers, one file per domain
+middleware/      sessions, auth, rate limits, security headers, legacy-host redirect
+database/        connection, baseline schema bootstrap, numbered migrations
+db/              schema.sql used to create a brand-new database
+render/          template engine        templates/  HTML pages and partials
+static/          css, js, images        push/ alerts/ email/ sms/ imagestore/ ...  integrations
+cmd/             one-off tools (vapid-keys, move-images, testdb)
+```
 
-• Delivery Rules: Configure custom delivery prices and minimum order limits mapped to specific Nigerian State | LGA boundaries.
-• AI Writing Studio: Generate menu descriptions, social media drafts, and customer replies using OpenAI or Gemini APIs.
-• Financial Reporting: Track performance via period statements and download transaction history as CSV files.
-• Payout Account Setup: Verify Nigerian bank accounts directly using Paystack's bank directory API.
+## Run locally
 
-🛡️ Administration Portal
+```bash
+cp .env.example .env        # fill in DATABASE_URL, APP_BASE_URL, PAYSTACK_SECRET_KEY at minimum
+go run .                    # http://localhost:8080
+TEMPLATES_DIR=templates go run .   # reload templates from disk while editing
+```
 
-• Overview Metrics: View platform totals, manage user rosters, and supervise active shops.
-• Order Supervision: Track processing payloads and manually move order statuses.
-• Financial Settlements: Review platform-wide revenue reports with administrative CSV exports.
-• Security Control: Only the main platform administrator (omalegrace2009@gmail.com) can see full payout bank details.
+An empty database is created automatically from `db/schema.sql`; later changes are applied by the numbered migrations. If you see `unnamed prepared statement does not exist` (PgBouncer), add `?binary_parameters=yes` to `DATABASE_URL`.
 
-🛠️ Tech Stack
+## Configuration
 
-• Backend: Go (net/http, database/sql, embedded HTML templates)
-• Database: PostgreSQL
-• Frontend: HTML5, CSS3, Go Templates (Mobile-responsive utility system, installable PWA manifest)
-• Integrations: Paystack (Payments/Banks), Brevo (Email SMTP), Termii (SMS alerts), OpenAI/Gemini (AI Copywriting)
+Every setting is documented in [`.env.example`](.env.example). Required: `DATABASE_URL`, `APP_BASE_URL`, `PAYSTACK_SECRET_KEY`. Everything else is optional and the related feature turns itself off when unset. On start the app logs a `config:` line for each missing or test-mode setting, so check the logs after deploying.
 
-📂 Project Structure
+Before going live, make sure:
+- `PAYSTACK_SECRET_KEY` is a live key (`sk_live_…`), and the Paystack dashboard callback and webhook (`/payment/webhook`) point at your public address.
+- `APP_BASE_URL`, `MAIN_ADMIN_EMAIL`, `BREVO_API_KEY`/`BREVO_SENDER_EMAIL` and `TRUSTED_PROXY_COUNT=1` (behind Render) are set.
+- `GOOGLE_REDIRECT_URL` is an authorised redirect URI in Google Cloud.
+- `/healthz` is the health-check path of your host and uptime monitor.
 
-text
-├── main.go            # App router & server bootstrap
-├── handlers/          # Modular feature controllers (1 file per domain)
-├── render/            # Template rendering middleware & engine configuration
-├── templates/         # UI layout structures (*.html with /partials component architecture)
-├── static/            # Public compiled styling and scripts (/css, /js, /img)
-├── db/                # Schema blueprints (schema.sql) and dataset migrations
-├── middleware/        # Rate limiters, security headers, and active session verifications
-└── errors/            # Uniform branded client-error presentation package
-Use code with caution.
+## Deploy
 
-💻 Local Development
+**Render:** `render.yaml` is a ready Blueprint (Docker web service plus Postgres). Create a Blueprint from the repo, then fill the secret variables in the dashboard.
 
+**Docker anywhere:**
 
-1. Project Initialization
+```bash
+docker build -t laikihub .
+docker run -p 8080:8080 --env-file .env laikihub
+```
 
-bash
-git clone https://github.com/OmaleGrace/Order-site
-cd Order-site
-Use code with caution.
+The image is a small multi-stage build that runs as a non-root user and has a built-in health check. Templates, the schema and migrations are embedded in the binary; `static/` ships beside it.
 
-2. Environment Configuration
+## Testing
 
-Copy .env.example to a new .env file. Provide your database parameters and API credentials.
-• Note: If DATABASE_URL targets an empty schema, LaikiHub boots up table architectures automatically from db/schema.sql.
-
-3. Run the App
-
-bash
-
-# Production mode (Parses templates once on start)
-go run .
-
-
-# UI-Hot Reload mode (Reads templates from disk dynamically)
-TEMPLATES_DIR=templates go run .
-Use code with caution.
-🌐 Local Endpoint: http://localhost:8080
-
-🧪 Testing Protocol
-
-Integration profiles clean and rebuild tables using a dedicated development engine. Never run tests against a live production database.
-bash
-
-# Execute suite sequentially (Prevents shared-database write collision)
-go test -p 1 ./...
-
-# View coverage reports
-go test ./... -cover
-
-# Execute linting / static analysis
+```bash
+go test -p 1 ./...    # sequential: tests share one database
 go vet ./...
-Use code with caution.
-
-🛡️ Key Operations & Security Notes
-
-• Database PgBouncer Errors: If you see unnamed prepared statement does not exist, append ?binary_parameters=yes to your connection string.
-• App Branding: Identifiers start with LAIKI- instead of old project variables.
-• Secret Rules: Do not archive or commit your .env configuration. Generate distribution zips safely using: git archive -o release.zip HEAD.
-
-
-
-Paid insight reports.
-Reminders and win-back messages, recurring orders, WhatsApp and push alerts, daily summaries: these need a scheduler and a messaging provider (for example WhatsApp Business), which don't exist in the site yet.
-
-
-## Rider tracking, active status and reviews
-
-The rider workflow uses a one-time, high-entropy tracking link for each assignment. Riders open it in a mobile browser, explicitly grant browser geolocation permission to share their location, and can stop sharing at any time. The rider token is stored as a SHA-256 hash and is revoked when the rider is deactivated or the assignment is removed.
-
-A real `db/schema.sql` is included, so a brand-new database can be created from scratch. Existing databases are brought up to date by the incremental migrations in `database.Connect`, which are safe to run again.
-
-Active status: members who are active in the last two minutes show a blue dot beside their picture in Messages. Each member can switch this off under Account → Privacy & messaging.
-
-Reviews can include one optional food photo (`order_reviews.photo_url`).
-
-## Pictures (Cloudinary) and database migrations
-
-**Pictures.** When `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` are set, every new upload (dishes, shop logos, review photos) is stored in Cloudinary, shrunk to at most 1200 px with automatic quality, and the database only keeps the address. If those settings are missing, or Cloudinary is down for a moment, the picture is kept in the database instead, so uploads never fail because of it.
-
-Pictures uploaded before this change are still in the database. To move them to Cloudinary, run once from the project folder (with `DATABASE_URL` and the three Cloudinary settings in the environment):
-
-```
-go run ./cmd/move-images            # copy every old picture, keep the database copy
-go run ./cmd/move-images -free      # also empty the database copy afterwards
 ```
 
-Old `/media/<id>` links keep working: the site forwards them to Cloudinary. After `-free`, run `VACUUM FULL uploaded_images;` in the database to give the space back. Try it without `-free` first.
+Database tests use `TEST_DATABASE_URL` (default `postgresql://testuser:testpass@localhost:5433/food_ordering_test`). The name must end in `_test`, only local hosts are allowed, and the Postgres needs `max_connections` of at least 200. CI (`.github/workflows/ci.yml`) runs gofmt, vet, build and the full suite.
 
-**Migrations.** Database changes are numbered. Migration 1 is the baseline (everything before numbering). Every new change is a file `database/migrations/NNNN_name.sql` (next number: 0005). Each file runs once, in a transaction, in order, and is recorded in the `schema_migrations` table, so a restart only reads one small table instead of re-running about seventy statements. Never edit a released file; add a new one. The first start after this update runs the baseline once (it is safe on an existing database), then records it.
+## Database migrations
 
-**Tests.** Database tests use `TEST_DATABASE_URL` (default `postgresql://testuser:testpass@localhost:5433/food_ordering_test`). The database name must end in `_test`, and the suite opens many connections, so give the test Postgres a `max_connections` of at least 200.
+Migration 1 is the baseline. Every later change is a file `database/migrations/NNNN_name.sql` (**next number: 0007**). Each file runs once, in a transaction, in order, and is recorded in `schema_migrations`. Never edit a released file; add a new one.
 
-## Live rider map
+## Operations notes
 
-The admin order page shows the rider on a zoomable Leaflet map (assets from unpkg.com, allowed in the Content Security Policy) with a circle for the GPS accuracy the rider's phone reports. The accuracy is stored in `orders.rider_location_accuracy`, added by migration `0003_rider_location_accuracy.sql`. The admin page refreshes the position every 5 seconds from `GET /admin/orders/{orderID}/rider-location`.
+- **Monitoring:** `GET /healthz` returns 200 `{"status":"ok"}` or 503 when the database does not answer. Set `ALERT_EMAIL` (falls back to `MAIN_ADMIN_EMAIL`) to be emailed about crashes, 5xx errors and database outages, limited to one email per problem every 15 minutes and 10 an hour.
+- **Pictures:** with the three `CLOUDINARY_*` settings, new uploads go to Cloudinary (max 1200 px); otherwise they are kept in the database. To move older pictures: `go run ./cmd/move-images` (add `-free` to empty the database copy, then `VACUUM FULL uploaded_images;`). Old `/media/<id>` links keep working.
+- **Push notifications:** generate keys with `go run ./cmd/vapid-keys` and set the `VAPID_*` variables.
+- **Riders:** each assignment gets a one-time, high-entropy tracking link (stored as a SHA-256 hash, revoked when the rider is deactivated or unassigned). Riders share location from their phone browser and can stop at any time. Admins see the rider on a Leaflet map, refreshed every 5 seconds.
+- **Active status:** members active in the last two minutes show a dot in Messages; each member can turn it off under Account → Privacy & messaging.
+- **Old address redirect:** visitors on `LEGACY_HOSTS` see a "we have rebranded" page that forwards to `CANONICAL_BASE_URL`. Payment callbacks and the webhook keep working on the old address. Set `LEGACY_HOSTS=off` to disable.
+- **Secrets:** never commit `.env` or Firebase service-account files (both are git-ignored). Build release archives with `git archive -o release.zip HEAD`.
 
-## Old address redirect
+## Not built yet
 
-Visitors who open an old address (default `grace-ordering-site.onrender.com`) see a short "we have rebranded" page with a button to the same page on the new address (default `https://laikihub.onrender.com`), and are sent there automatically after 10 seconds. Forms and files are redirected with a permanent redirect. The payment callbacks and the Paystack webhook keep working on the old address, so payments in progress are not lost. Change the addresses with `LEGACY_HOSTS` and `CANONICAL_BASE_URL`, or set `LEGACY_HOSTS=off` to turn it off. Remember to update the Paystack dashboard (callback and webhook URLs) to the new address. The code is in `middleware/legacyhost.go`.
-
-## App guides
-
-First-launch guides for customers, vendors and riders live in `static/js/app-guide.js` (the steps are a plain list at the top). See `docs/patch-notes/app-guide.txt`.
-
-### Monitoring (health check and error alerts)
-
-- `GET /healthz` returns `{"status":"ok"}` (HTTP 200) when the site and database answer, or HTTP 503 when the database does not. Point Render's Health Check Path and an uptime monitor at it.
-- Set `ALERT_EMAIL` (or rely on `MAIN_ADMIN_EMAIL`) to be emailed about crashes, 5xx errors and a database outage. Uses the existing Brevo settings. Repeats are limited to one email per problem every 15 minutes and 10 emails an hour.
+Reminders and win-back messages, recurring orders, WhatsApp alerts, daily summaries and paid insight reports need a scheduler and a messaging provider (for example WhatsApp Business).

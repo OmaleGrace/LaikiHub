@@ -1,0 +1,34 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: laikihub
+    runtime: docker
+    plan: starter
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: { name: laikihub-db, property: connectionString }
+      - key: APP_BASE_URL
+        value: https://laikihub.onrender.com
+      - key: TRUSTED_PROXY_COUNT
+        value: "1"
+      - key: BUSINESS_NAME
+        value: LaikiHub
+      # Secrets: set these in the Render dashboard (sync: false keeps them out of git).
+      - { key: PAYSTACK_SECRET_KEY, sync: false }
+      - { key: MAIN_ADMIN_EMAIL, sync: false }
+      - { key: BREVO_API_KEY, sync: false }
+      - { key: BREVO_SENDER_EMAIL, sync: false }
+      - { key: GOOGLE_CLIENT_ID, sync: false }
+      - { key: GOOGLE_CLIENT_SECRET, sync: false }
+      - { key: GOOGLE_REDIRECT_URL, sync: false }
+      - { key: CLOUDINARY_CLOUD_NAME, sync: false }
+      - { key: CLOUDINARY_API_KEY, sync: false }
+      - { key: CLOUDINARY_API_SECRET, sync: false }
+      - { key: VAPID_PUBLIC_KEY, sync: false }
+      - { key: VAPID_PRIVATE_KEY, sync: false }
+      - { key: VAPID_SUBJECT, sync: false }
+databases:
+  - name: laikihub-db
+    plan: basic-256mb
